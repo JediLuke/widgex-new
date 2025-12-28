@@ -1,0 +1,43 @@
+# Build artifacts
+/_build/
+/deps/
+
+# Generated files
+*.ez
+*.beam
+
+# Mix archives
+/mix.lock
+
+# Crash dumps
+erl_crash.dump
+
+# Node/NPM (if using Phoenix with assets)
+/assets/node_modules/
+
+# IDE/Editor
+.elixir_ls/
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+/cover/
+
+# Dialyzer
+/priv/plts/
+
+# Documentation
+/doc/
+
+# Release artifacts
+/rel/artifacts/
+
+# Temporary files
+/tmp/
