@@ -69,16 +69,21 @@ defmodule Mix.Tasks.Flx.New do
 
   defp generate(app, mod, path) do
     # Generate random ports to avoid conflicts between apps
-    tidewave_port = Enum.random(4200..8999)
-    scenic_mcp_port = Enum.random(4200..8999)
+    # Each environment gets unique ports so dev and test can run simultaneously
+    tidewave_port_dev = Enum.random(4200..8999)
+    tidewave_port_test = Enum.random(4200..8999)
+    scenic_mcp_port_dev = Enum.random(4200..8999)
+    scenic_mcp_port_test = Enum.random(4200..8999)
 
     assigns = [
       app: app,
       mod: mod,
       scenic_version: Common.scenic_version(),
       elixir_version: Common.elixir_version(),
-      tidewave_port: tidewave_port,
-      scenic_mcp_port: scenic_mcp_port
+      tidewave_port_dev: tidewave_port_dev,
+      tidewave_port_test: tidewave_port_test,
+      scenic_mcp_port_dev: scenic_mcp_port_dev,
+      scenic_mcp_port_test: scenic_mcp_port_test
     ]
 
     create_directory(path)
@@ -284,12 +289,6 @@ defmodule Mix.Tasks.Flx.New do
   # Set to true when running embedded in Flamelex (Flamelex manages Scenic viewport)
   config :<%= @app %>, :start_as_embedded, false
 
-  # scenic_mcp port - uncomment when scenic_mcp is added as a dependency
-  # Port randomly assigned at generation time to avoid conflicts
-  # config :scenic_mcp,
-  #   port: <%= @scenic_mcp_port %>,
-  #   app_name: "<%= @mod %>"
-
   config :logger, level: :info
 
   import_config "\#{Mix.env()}.exs"
@@ -298,8 +297,16 @@ defmodule Mix.Tasks.Flx.New do
   embed_template(:dev_config, """
   import Config
 
-  # Set environment for conditional features (e.g., TideWave)
+  # Dev environment config
   config :<%= @app %>, env: :dev
+
+  # TideWave port for MCP integration - randomly assigned at generation time
+  config :<%= @app %>, :tidewave_port, <%= @tidewave_port_dev %>
+
+  # scenic_mcp port - uncomment when scenic_mcp is added as a dependency
+  # config :scenic_mcp,
+  #   port: <%= @scenic_mcp_port_dev %>,
+  #   app_name: "<%= @mod %>"
 
   config :logger, level: :debug
   """)
@@ -307,20 +314,20 @@ defmodule Mix.Tasks.Flx.New do
   embed_template(:test_config, """
   import Config
 
-  config :logger, level: :warning
+  # Test environment config
+  config :<%= @app %>, env: :test
 
-  # Use different ports and names in test to allow running alongside dev
-  # This enables running tests while the app is open in dev mode
-  # Uncomment when scenic_mcp is added as a dependency:
+  # TideWave port for test - different from dev so both can run simultaneously
+  config :<%= @app %>, :tidewave_port, <%= @tidewave_port_test %>
+
+  # scenic_mcp port for test - uncomment when scenic_mcp is added as a dependency
   # config :scenic_mcp,
-  #   port: 9980,                              # Different from dev port (9990)
+  #   port: <%= @scenic_mcp_port_test %>,
   #   viewport_name: :<%= @app %>_test_viewport,
-  #   driver_name: :<%= @app %>_test_driver
+  #   driver_name: :<%= @app %>_test_driver,
+  #   app_name: "<%= @mod %> (Test)"
 
-  # Test-specific app config
-  config :<%= @app %>,
-    env: :test,
-    test_window_size: {1600, 1000}
+  config :logger, level: :warning
   """)
 
   embed_template(:main_module, """
@@ -357,10 +364,6 @@ defmodule Mix.Tasks.Flx.New do
     use Application
     require Logger
 
-    # TideWave port for MCP integration in dev mode
-    # Randomly assigned at generation time to avoid conflicts
-    @tidewave_port <%= @tidewave_port %>
-
     @impl Application
     def start(_type, _args) do
       Logger.info("<%= @mod %> starting...")
@@ -393,11 +396,11 @@ defmodule Mix.Tasks.Flx.New do
 
     # Conditionally start TideWave server for development MCP integration
     defp tidewave_children do
-      if Application.get_env(:<%= @app %>, :env) == :dev and
-         Code.ensure_loaded?(Tidewave) and
-         Code.ensure_loaded?(Bandit) do
-        Logger.info("Starting TideWave server on port " <> Integer.to_string(@tidewave_port))
-        [{Bandit, plug: Tidewave, port: @tidewave_port}]
+      tidewave_port = Application.get_env(:<%= @app %>, :tidewave_port)
+
+      if tidewave_port && Code.ensure_loaded?(Tidewave) && Code.ensure_loaded?(Bandit) do
+        Logger.info("Starting TideWave server on port \#{tidewave_port}")
+        [{Bandit, plug: Tidewave, port: tidewave_port}]
       else
         []
       end
