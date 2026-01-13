@@ -145,10 +145,14 @@ defmodule Mix.Tasks.Flx.New do
       create_file("test/test_helper.exs", test_helper_template(assigns))
       create_file("test/#{app}_test.exs", test_template(assigns))
 
-      # Specs (integration tests)
-      create_directory("spec")
-      create_file("spec/test_helper.exs", spec_test_helper_template(assigns))
-      create_file("spec/hello_world_spec.exs", hello_world_spec_template(assigns))
+      # Spex (integration tests)
+      create_directory("spex")
+      create_file("spex/test_helper.exs", spex_test_helper_template(assigns))
+      create_file("spex/hello_world_spex.exs", hello_world_spex_template(assigns))
+
+      # Documentation
+      create_directory("docs")
+      create_file("docs/RENDERIZER_PATTERN.md", renderizer_pattern_template(assigns))
     end)
 
     print_success_message(app, path)
@@ -163,6 +167,10 @@ defmodule Mix.Tasks.Flx.New do
 
         cd #{path}
         mix deps.get
+        iex -S mix              # Start with hot reload support
+
+    Or for quick testing without hot reload:
+
         mix scenic.run
 
     The generated app includes:
@@ -174,6 +182,15 @@ defmodule Mix.Tasks.Flx.New do
       * PubSub event system
       * API layer with demo function
       * Basic specs for testing
+      * Hot reload support (auto-reloads on file save in dev)
+      * Architecture docs in docs/ (read RENDERIZER_PATTERN.md!)
+
+    Hot Reload:
+
+      When running with `iex -S mix`, scenes auto-reload when you save files.
+      You can also:
+        - Click the "↻ Reload" button in the top-right corner
+        - Call #{Macro.camelize(app)}.API.hot_reload() from IEx
 
     To integrate with Flamelex, add to flamelex's config:
 
@@ -202,8 +219,10 @@ defmodule Mix.Tasks.Flx.New do
         elixir: "~> <%= @elixir_version %>",
         start_permanent: Mix.env() == :prod,
         deps: deps(),
-        # Include spec directory in test paths
-        test_paths: ["test", "spec"]
+        # Include spex directory in test paths
+        test_paths: ["test", "spex"],
+        # Match both *_test.exs and *_spex.exs files
+        test_pattern: "*_{test,spex}.exs"
       ]
     end
 
@@ -225,7 +244,11 @@ defmodule Mix.Tasks.Flx.New do
 
         # Dev/test dependencies
         {:tidewave, "~> 0.1", only: :dev},
-        {:bandit, "~> 1.0", only: :dev}
+        {:bandit, "~> 1.0", only: :dev},
+
+        # Hot reload for Scenic - auto-reloads scenes on file save
+        {:scenic_live_reload, "~> 0.3", only: :dev},
+        {:exsync, "~> 0.4", only: :dev}
       ]
     end
   end
@@ -243,12 +266,25 @@ defmodule Mix.Tasks.Flx.New do
   mix scenic.run
   ```
 
+  Or for development with hot reload:
+
+  ```bash
+  iex -S mix
+  ```
+
   ## Structure
 
   - `lib/api/` - Public API for programmatic access
   - `lib/core/` - Core domain logic and processes
   - `lib/gui/` - Scenic scenes and components
   - `lib/utils/` - Shared utilities (PubSub, etc.)
+  - `docs/` - Architecture documentation
+
+  ## Important Documentation
+
+  **Before developing GUI features, read:**
+
+  - [Renderizer Pattern](docs/RENDERIZER_PATTERN.md) - Critical pattern for updating Scenic graphs correctly
 
   ## Flamelex Integration
 
@@ -265,7 +301,7 @@ defmodule Mix.Tasks.Flx.New do
   - **State**: Immutable data structures
   - **Reducer**: Pattern matches actions, calls mutators
   - **Mutator**: Pure functions that transform state
-  - **Renderizer**: Builds Scenic graph from state
+  - **Renderizer**: Builds Scenic graph from state (see [docs/RENDERIZER_PATTERN.md](docs/RENDERIZER_PATTERN.md))
   """)
 
   embed_template(:config, """
@@ -307,6 +343,12 @@ defmodule Mix.Tasks.Flx.New do
   # config :scenic_mcp,
   #   port: <%= @scenic_mcp_port_dev %>,
   #   app_name: "<%= @mod %>"
+
+  # Hot reload config - auto-reloads Scenic scenes when files change
+  # This triggers ScenicLiveReload.reload_current_scenes() after code recompile
+  config :exsync,
+    reload_timeout: 150,
+    reload_callback: {ScenicLiveReload, :reload_current_scenes, []}
 
   config :logger, level: :debug
   """)
@@ -464,6 +506,23 @@ defmodule Mix.Tasks.Flx.New do
       result = Manager.dispatch({:add_key, char})
       broadcast_state_change()
       result
+    end
+
+    @doc \"\"\"
+    Triggers a hot reload of all Scenic scenes.
+
+    In dev mode with `iex -S mix`, files are automatically recompiled
+    and scenes reloaded on save. This function provides a manual trigger.
+
+    Returns :ok if scenic_live_reload is available, :not_available otherwise.
+    \"\"\"
+    def hot_reload do
+      if Code.ensure_loaded?(ScenicLiveReload) do
+        ScenicLiveReload.reload_current_scenes()
+        :ok
+      else
+        :not_available
+      end
     end
 
     defp broadcast_state_change do
@@ -834,6 +893,8 @@ defmodule Mix.Tasks.Flx.New do
       magenta: {220, 60, 160}
     }
 
+    @reload_button_color {80, 80, 85}
+
     def render(graph, _scene, %State{frame: frame, core_state: core_state}) do
       {width, height} = frame.size
       boxes = if core_state, do: core_state.boxes, else: [:red, :green, :blue, :yellow]
@@ -855,6 +916,40 @@ defmodule Mix.Tasks.Flx.New do
       )
       |> render_color_boxes(boxes, {width, height})
       |> render_last_keys(last_keys, {width, height})
+      |> render_reload_button(width)
+    end
+
+    defp render_reload_button(graph, width) do
+      # Hot reload button in top-right corner (only useful in dev with iex -S mix)
+      btn_width = 100
+      btn_height = 32
+      btn_x = width - btn_width - 10
+      btn_y = 10
+
+      graph
+      |> rrect({btn_width, btn_height, 6},
+        fill: @reload_button_color,
+        translate: {btn_x, btn_y},
+        id: :reload_button
+      )
+      |> text("↻ Reload",
+        translate: {btn_x + btn_width / 2, btn_y + btn_height / 2 + 5},
+        text_align: :center,
+        fill: @text_color,
+        font_size: 14,
+        id: :reload_button_text
+      )
+    end
+
+    @doc \"\"\"
+    Returns reload button bounds for hit testing.
+    \"\"\"
+    def reload_button_bounds(width) do
+      btn_width = 100
+      btn_height = 32
+      btn_x = width - btn_width - 10
+      btn_y = 10
+      %{x: btn_x, y: btn_y, width: btn_width, height: btn_height}
     end
 
     defp render_color_boxes(graph, boxes, {width, height}) do
@@ -929,14 +1024,24 @@ defmodule Mix.Tasks.Flx.New do
     @doc \"\"\"
     Handle user input events.
     \"\"\"
-    # Handle mouse click - check if a box was clicked
+    # Handle mouse click - check what was clicked
     def handle_input({:cursor_button, {:btn_left, 1, _, {x, y}}}, _context, scene) do
-      case hit_test_box(x, y, scene.assigns.state.frame) do
-        {:hit, index} ->
+      frame = scene.assigns.state.frame
+
+      cond do
+        # Check reload button first
+        hit_test_reload_button(x, y, frame) ->
+          API.hot_reload()
+          {:noreply, scene}
+
+        # Check color boxes
+        (box_hit = hit_test_box(x, y, frame)) != :miss ->
+          {:hit, index} = box_hit
           API.cycle_box_color(index)
           {:noreply, scene}
 
-        :miss ->
+        # Nothing hit
+        true ->
           {:noreply, scene}
       end
     end
@@ -950,6 +1055,15 @@ defmodule Mix.Tasks.Flx.New do
     # Catch-all for other input events
     def handle_input(_input, _context, scene) do
       {:noreply, scene}
+    end
+
+    # Check if click coordinates hit the reload button
+    defp hit_test_reload_button(click_x, click_y, frame) do
+      {width, _height} = frame.size
+      %{x: btn_x, y: btn_y, width: btn_w, height: btn_h} = Renderizer.reload_button_bounds(width)
+
+      click_x >= btn_x and click_x <= btn_x + btn_w and
+      click_y >= btn_y and click_y <= btn_y + btn_h
     end
 
     # Check if click coordinates hit one of the boxes
@@ -1011,18 +1125,18 @@ defmodule Mix.Tasks.Flx.New do
   ExUnit.start()
   """)
 
-  embed_template(:spec_test_helper, """
-  # Spec test helper - runs the same ExUnit.start() as unit tests
+  embed_template(:spex_test_helper, """
+  # Spex test helper - runs the same ExUnit.start() as unit tests
   ExUnit.start()
   """)
 
-  embed_template(:hello_world_spec, """
-  defmodule <%= @mod %>.HelloWorldSpec do
+  embed_template(:hello_world_spex, """
+  defmodule <%= @mod %>.HelloWorldSpex do
     @moduledoc \"\"\"
-    Hello World specification - demonstrates the testing pattern.
+    Hello World spex - demonstrates the testing pattern.
 
-    Specs are integration tests that verify end-to-end behavior.
-    This spec tests the color box cycling functionality through the API,
+    Spex are integration tests that verify end-to-end behavior.
+    This spex tests the color box cycling functionality through the API,
     demonstrating the full flow: API → Core.Manager → Reducer → Mutator
     \"\"\"
 
@@ -1175,5 +1289,220 @@ defmodule Mix.Tasks.Flx.New do
       end
     end
   end
+  """)
+
+  embed_template(:renderizer_pattern, ~S"""
+  # Scenic Renderizer Pattern
+
+  This document explains the pattern for building renderizers that update Scenic graphs deterministically and efficiently.
+
+  **IMPORTANT FOR AI AGENTS**: When developing GUI features for this application, you MUST follow this pattern. Always update existing graphs in-place rather than rebuilding from scratch.
+
+  ## The Problem
+
+  When state changes in a Scenic application, we need to update the graph to reflect the new state. A naive approach rebuilds the entire graph from scratch on every change:
+
+  ```elixir
+  # BAD: Rebuilding from scratch every time
+  def handle_info(:state_changed, scene) do
+    new_graph = Renderizer.render(Scenic.Graph.build(), state)  # Creates new graph!
+    {:noreply, push_graph(scene, new_graph)}
+  end
+  ```
+
+  This causes problems:
+  - **Components respawn** - Each render creates new component instances
+  - **Race conditions** - Rapid updates cause components to crash mid-initialization
+  - **Lost state** - Component-local state (hover, focus) is lost on recreation
+  - **Performance** - Unnecessary work recreating unchanged elements
+
+  ## The Solution: Deterministic In-Place Updates
+
+  The renderizer should take **any graph** (new or existing) and update it to match the desired state:
+
+  ```elixir
+  # GOOD: Update existing graph in place
+  def handle_info(:state_changed, scene) do
+    new_graph = Renderizer.render(scene.assigns.graph, state)  # Reuses existing graph!
+    {:noreply, push_graph(scene, new_graph)}
+  end
+  ```
+
+  ## Core Principles
+
+  ### 1. Check Before Adding Components
+
+  Components (child scenes) should only be added once. Use `Scenic.Graph.get/2` to check if a component exists:
+
+  ```elixir
+  defp render_toolbar(graph, state) do
+    case Scenic.Graph.get(graph, :toolbar) do
+      [] ->
+        # Component doesn't exist yet - add it
+        graph
+        |> Toolbar.add_to_graph(%{frame: frame}, id: :toolbar)
+
+      _existing ->
+        # Component already exists - leave it alone
+        graph
+    end
+  end
+  ```
+
+  ### 2. Modify Primitives In Place
+
+  For simple primitives (rect, text, line), use `Graph.modify/3` to update properties without recreation:
+
+  ```elixir
+  defp update_cursor_position(graph, {x, y}) do
+    graph
+    |> Graph.modify(:cursor, fn primitive ->
+      Scenic.Primitives.update_opts(primitive, translate: {x, y})
+    end)
+  end
+  ```
+
+  ### 3. Smart Diffing for Complex Updates
+
+  When components need updating based on state changes, compare old and new state:
+
+  ```elixir
+  defp render_tab_bar(graph, old_state, new_state, frame) do
+    needs_update = tabs_changed?(old_state, new_state)
+
+    case {Scenic.Graph.get(graph, :tab_bar), needs_update} do
+      {[], _} ->
+        # First render - create it
+        create_tab_bar(graph, new_state, frame)
+
+      {_existing, false} ->
+        # No changes - skip
+        graph
+
+      {_existing, true} ->
+        # Changed - delete and recreate
+        graph
+        |> Scenic.Graph.delete(:tab_bar)
+        |> create_tab_bar(new_state, frame)
+    end
+  end
+
+  defp tabs_changed?(nil, _new), do: true
+  defp tabs_changed?(old, new) do
+    old.tabs != new.tabs or old.active_tab != new.active_tab
+  end
+  ```
+
+  ### 4. Handle Dynamic Element Collections
+
+  For lists of elements (like drawing strokes), use deterministic IDs and add/remove as needed:
+
+  ```elixir
+  defp render_elements(graph, elements) do
+    # Get IDs of elements currently in graph
+    existing_ids = get_existing_element_ids(graph)
+    desired_ids = MapSet.new(elements, & &1.id)
+
+    # Remove elements no longer in state
+    graph = Enum.reduce(existing_ids, graph, fn id, g ->
+      if id in desired_ids, do: g, else: Scenic.Graph.delete(g, {:element, id})
+    end)
+
+    # Add or update elements from state
+    Enum.reduce(elements, graph, fn element, g ->
+      case Scenic.Graph.get(g, {:element, element.id}) do
+        [] -> add_element(g, element)      # New element
+        _  -> update_element(g, element)   # Existing element
+      end
+    end)
+  end
+  ```
+
+  ## Renderizer Function Signature
+
+  A well-designed renderizer takes the existing graph and returns the updated graph:
+
+  ```elixir
+  defmodule MyApp.GUI.Scenes.Root.Renderizer do
+    @doc ""\"
+    Render/update the graph to match the given state.
+
+    Works with both new graphs (Scenic.Graph.build()) and existing graphs.
+    Components are only added once; subsequent calls update in place.
+    ""\"
+    def render(graph, state) do
+      graph
+      |> render_background(state)
+      |> render_toolbar(state)
+      |> render_canvas(state)
+      |> render_elements(state)
+    end
+  end
+  ```
+
+  ## Scene Integration
+
+  In your scene, always pass the existing graph:
+
+  ```elixir
+  defmodule MyApp.GUI.Scenes.Root do
+    use Scenic.Scene
+
+    def init(scene, _params, _opts) do
+      state = State.new()
+
+      # First render - start with empty graph
+      graph = Renderizer.render(Scenic.Graph.build(), state)
+
+      scene = scene
+        |> assign(state: state, graph: graph)
+        |> push_graph(graph)
+
+      {:ok, scene}
+    end
+
+    def handle_info(:state_changed, scene) do
+      new_state = fetch_new_state()
+
+      # Update render - reuse existing graph
+      new_graph = Renderizer.render(scene.assigns.graph, new_state)
+
+      scene = scene
+        |> assign(state: new_state, graph: new_graph)
+        |> push_graph(new_graph)
+
+      {:noreply, scene}
+    end
+  end
+  ```
+
+  ## Z-Order Considerations
+
+  When components overlap, their creation order determines z-order (last added = on top). If you need to recreate a component that affects z-order, delete and recreate ALL overlapping components in the correct order:
+
+  ```elixir
+  defp recreate_with_z_order(graph, state) do
+    graph
+    |> Scenic.Graph.delete(:background_panel)
+    |> Scenic.Graph.delete(:content_area)
+    |> Scenic.Graph.delete(:floating_toolbar)
+    # Recreate in correct z-order (bottom to top)
+    |> create_background_panel(state)
+    |> create_content_area(state)
+    |> create_floating_toolbar(state)
+  end
+  ```
+
+  ## Summary
+
+  | Scenario | Pattern |
+  |----------|---------|
+  | Component (child scene) | Check with `Graph.get`, add only if `[]` |
+  | Primitive property change | Use `Graph.modify` |
+  | Primitive content change | Delete and recreate, or use `Graph.modify` |
+  | Dynamic collection | Track IDs, add new, remove stale |
+  | Z-order dependent | Delete all, recreate in order |
+
+  The key insight: **the renderizer is a pure function that transforms any graph to match the desired state**. It should work identically whether given an empty graph or one with existing content.
   """)
 end
