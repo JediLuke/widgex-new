@@ -2,7 +2,7 @@ defmodule FlxNew.MixProject do
   use Mix.Project
 
   @version "0.1.0"
-  @github_url "https://github.com/XXX/flx_new"
+  @github_url "https://github.com/JediLuke/flx_new"
 
   def project do
     [
@@ -39,7 +39,7 @@ defmodule FlxNew.MixProject do
 
   defp package do
     [
-      maintainers: ["Your Name"],
+      maintainers: ["Luke Taylor"],
       licenses: ["MIT"],
       links: %{"GitHub" => @github_url},
       files: ~w(lib templates .formatter.exs mix.exs README.md LICENSE)
