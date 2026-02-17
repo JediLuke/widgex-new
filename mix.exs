@@ -2,7 +2,7 @@ defmodule FlxNew.MixProject do
   use Mix.Project
 
   @version "0.1.0"
-  @github_url "https://github.com/JediLuke/flx_new"
+  @github_url "https://github.com/JediLuke/widgex-new"
 
   def project do
     [
