@@ -1,13 +1,13 @@
-# FlxNew Generator Learnings
+# WidgexNew Generator Learnings
 
-This document captures lessons learned from developing and testing the `flx_new` generator through the creation of the Glyphex demo app.
+This document captures lessons learned from developing and testing the `widgex_new` generator through the creation of the Glyphex demo app.
 
-## What Is FlxNew?
+## What Is WidgexNew?
 
-`flx_new` is a Mix archive that generates Flamelex-compatible Scenic applications. It's installed globally and invoked via:
+`widgex_new` is a Mix archive that generates Flamelex-compatible Scenic applications. It's installed globally and invoked via:
 
 ```bash
-mix flx.new my_app --app my_app --module MyApp
+mix widgex.new my_app --app my_app --module MyApp
 ```
 
 The generator creates a complete, runnable Scenic application with:
@@ -197,7 +197,7 @@ To embed a generated app in Flamelex:
 3. Create a wrapper component in Flamelex that hosts the app's root scene
 4. Wire up RadixState integration (if needed)
 
-## Apps Being Developed with FlxNew
+## Apps Being Developed with WidgexNew
 
 1. **Glyphex** - Whiteboard/sketching app (test case for generator)
 2. **Merlinex** - Combined Memelex+Quickwilver UI (next test case)
@@ -208,14 +208,14 @@ If you update the generator templates:
 
 ```bash
 # Rebuild generator
-cd flx_new
+cd widgex_new
 mix compile && mix archive.build && mix archive.install --force
 
 # Regenerate app (backup custom files first!)
 cd ..
 cp my_app/VISION.md /tmp/  # etc.
 rm -rf my_app
-mix flx.new my_app --app my_app --module MyApp
+mix widgex.new my_app --app my_app --module MyApp
 cd my_app
 cp /tmp/VISION.md .  # restore custom files
 mix deps.get
@@ -226,8 +226,8 @@ mix scenic.run
 ## File Reference
 
 Key generator files:
-- `flx_new/lib/mix/tasks/flx.new.ex` - Main generator with all templates
-- `flx_new/lib/flx_new/common.ex` - Shared utilities and validations
+- `widgex_new/lib/mix/tasks/widgex.new.ex` - Main generator with all templates
+- `widgex_new/lib/widgex_new/common.ex` - Shared utilities and validations
 
 Key generated files:
 - `lib/app.ex` - Application entry with dual-mode startup

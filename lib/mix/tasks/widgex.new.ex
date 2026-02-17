@@ -1,12 +1,12 @@
-defmodule Mix.Tasks.Flx.New do
-  @shortdoc "Creates a new Flamelex-compatible Scenic application"
+defmodule Mix.Tasks.Widgex.New do
+  @shortdoc "Creates a new Scenic application using Widgex patterns"
 
   @moduledoc """
-  Creates a new Flamelex-compatible Scenic application.
+  Creates a new Scenic application using Widgex patterns.
 
   ## Usage
 
-      mix flx.new PATH [--app APP] [--module MODULE]
+      mix widgex.new PATH [--app APP] [--module MODULE]
 
   ## Arguments
 
@@ -19,8 +19,8 @@ defmodule Mix.Tasks.Flx.New do
 
   ## Examples
 
-      mix flx.new my_app
-      mix flx.new ~/projects/my_app --app my_app --module MyApp
+      mix widgex.new my_app
+      mix widgex.new ~/projects/my_app --app my_app --module MyApp
 
   ## Generated Structure
 
@@ -37,7 +37,7 @@ defmodule Mix.Tasks.Flx.New do
 
   use Mix.Task
   import Mix.Generator
-  alias FlxNew.Common
+  alias WidgexNew.Common
 
   @switches [
     app: :string,
@@ -52,7 +52,7 @@ defmodule Mix.Tasks.Flx.New do
 
     case argv do
       [] ->
-        Mix.raise("Expected PATH to be given. Usage: mix flx.new PATH")
+        Mix.raise("Expected PATH to be given. Usage: mix widgex.new PATH")
 
       [path | _] ->
         app = opts[:app] || Path.basename(Path.expand(path))

@@ -1,6 +1,6 @@
-defmodule FlxNew.Common do
+defmodule WidgexNew.Common do
   @moduledoc """
-  Shared utilities for flx_new generators.
+  Shared utilities for widgex_new generators.
   """
 
   @scenic_version "0.11"
@@ -15,7 +15,7 @@ defmodule FlxNew.Common do
   def elixir_version_check! do
     unless Version.match?(System.version(), ">= #{@elixir_version}.0") do
       Mix.raise("""
-      flx.new requires Elixir #{@elixir_version} or later.
+      widgex.new requires Elixir #{@elixir_version} or later.
       You have #{System.version()}.
       """)
     end

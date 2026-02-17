@@ -1,4 +1,4 @@
-defmodule FlxNew.MixProject do
+defmodule WidgexNew.MixProject do
   use Mix.Project
 
   @version "0.1.0"
@@ -6,7 +6,7 @@ defmodule FlxNew.MixProject do
 
   def project do
     [
-      app: :flx_new,
+      app: :widgex_new,
       version: @version,
       elixir: "~> 1.14",
       start_permanent: Mix.env() == :prod,
@@ -31,9 +31,9 @@ defmodule FlxNew.MixProject do
 
   defp description do
     """
-    Mix task for generating new Flamelex-compatible Scenic applications.
+    Mix task for generating new Scenic applications using Widgex patterns.
     Scaffolds apps with Fluxus state management, dual-mode startup, and
-    ecosystem integration patterns.
+    Flamelex ecosystem integration patterns.
     """
   end
 

@@ -1,14 +1,14 @@
-defmodule FlxNew do
+defmodule WidgexNew do
   @moduledoc """
-  FlxNew provides Mix tasks for generating Flamelex-compatible Scenic applications.
+  WidgexNew provides Mix tasks for generating Scenic applications using Widgex patterns.
 
   ## Installation
 
-      mix archive.install hex flx_new
+      mix archive.install hex widgex_new
 
   ## Usage
 
-      mix flx.new my_app
+      mix widgex.new my_app
 
   This generates a new Scenic application with:
   - Fluxus-style state management (state/reducer/mutator pattern)

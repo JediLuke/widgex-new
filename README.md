@@ -1,6 +1,6 @@
-# flx_new
+# widgex_new
 
-A Mix archive generator for scaffolding [Scenic](https://hexdocs.pm/scenic) applications that follow Flamelex ecosystem patterns.
+A Mix archive generator for scaffolding [Scenic](https://hexdocs.pm/scenic) applications that follow Widgex patterns from the Flamelex ecosystem.
 
 Generated apps come with:
 
@@ -11,31 +11,31 @@ Generated apps come with:
 - **Core/GUI separation** - business logic in Core (survives GUI crashes), thin GUI layer
 - **PubSub event system** - Registry-based pub/sub for decoupled communication
 - **API layer** - stable public interface for programmatic access
-- **Component generator** - `mix flx.gen.component` scaffolds new components with the full pattern
+- **Component generator** - `mix widgex.gen.component` scaffolds new components with the full pattern
 - **Tests & specs** - unit tests for pure logic, integration specs for end-to-end flows
 
 ## Installation
 
 ```bash
 # From source
-cd flx_new
+cd widgex_new
 mix compile && mix archive.build && mix archive.install
 
 # Eventually from Hex
-mix archive.install hex flx_new
+mix archive.install hex widgex_new
 ```
 
 ## Usage
 
 ```bash
 # Create a new app
-mix flx.new my_app
+mix widgex.new my_app
 
 # With explicit names
-mix flx.new my_app --app my_app --module MyApp
+mix widgex.new my_app --app my_app --module MyApp
 
 # Inside a generated app, scaffold a new component
-mix flx.gen.component ColorPicker
+mix widgex.gen.component ColorPicker
 ```
 
 ## Generated Structure
@@ -76,7 +76,7 @@ Generated apps include hot reload out of the box. When running with `iex -S mix`
 
 ## Part of the Flamelex Ecosystem
 
-`flx_new` generates apps compatible with [Flamelex](https://github.com/JediLuke/flamelex), a programmable desktop environment built on Scenic. Generated apps can run standalone or be embedded into Flamelex by setting:
+`widgex_new` generates apps compatible with [Flamelex](https://github.com/JediLuke/flamelex), a programmable desktop environment built on Scenic. Generated apps can run standalone or be embedded into Flamelex by setting:
 
 ```elixir
 config :my_app, :start_as_embedded, true
