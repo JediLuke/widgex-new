@@ -1,12 +1,12 @@
-defmodule Mix.Tasks.Flx.Gen.Component do
-  @shortdoc "Generates a new component in an existing flx application"
+defmodule Mix.Tasks.Widgex.Gen.Component do
+  @shortdoc "Generates a new component in an existing widgex application"
 
   @moduledoc """
   Generates a new Scenic component with the Fluxus pattern.
 
   ## Usage
 
-      mix flx.gen.component ComponentName
+      mix widgex.gen.component ComponentName
 
   ## Arguments
 
@@ -28,7 +28,7 @@ defmodule Mix.Tasks.Flx.Gen.Component do
 
   ## Example
 
-      $ mix flx.gen.component ColorPicker
+      $ mix widgex.gen.component ColorPicker
 
   This will generate a ColorPicker component at:
 
@@ -43,10 +43,10 @@ defmodule Mix.Tasks.Flx.Gen.Component do
   def run(argv) do
     case argv do
       [] ->
-        Mix.raise("Expected component name. Usage: mix flx.gen.component ComponentName")
+        Mix.raise("Expected component name. Usage: mix widgex.gen.component ComponentName")
 
       [component_name | _] ->
-        with {:ok, app, mod} <- detect_flx_app(),
+        with {:ok, app, mod} <- detect_widgex_app(),
              {:ok, snake_name} <- validate_component_name(component_name) do
           generate_component(app, mod, component_name, snake_name)
         else
@@ -56,18 +56,18 @@ defmodule Mix.Tasks.Flx.Gen.Component do
     end
   end
 
-  # Detect the current flx app by reading mix.exs
-  defp detect_flx_app do
+  # Detect the current widgex app by reading mix.exs
+  defp detect_widgex_app do
     mix_file = Path.join(File.cwd!(), "mix.exs")
 
     unless File.exists?(mix_file) do
       {:error, "Not in a Mix project directory (no mix.exs found)"}
     else
-      # Check for flx app structure
+      # Check for widgex app structure
       gui_dir = Path.join([File.cwd!(), "lib", "gui"])
 
       unless File.exists?(gui_dir) do
-        {:error, "Not an flx application (no lib/gui directory found)"}
+        {:error, "Not a widgex application (no lib/gui directory found)"}
       else
         # Extract app name from mix.exs
         content = File.read!(mix_file)
