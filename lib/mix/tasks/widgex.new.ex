@@ -757,12 +757,7 @@ defmodule Mix.Tasks.Widgex.New do
     end
 
     @impl Scenic.Scene
-    def handle_input(input, context, scene) do
-      UserInputHandler.handle_input(input, context, scene)
-    end
-
-    @impl GenServer
-    def handle_info({:viewport, {:reshape, {width, height}}}, scene) do
+    def handle_input({:viewport, {:reshape, {width, height}}}, _context, scene) do
       new_frame = %{pin: {0, 0}, size: {width, height}}
       new_state = Reducer.process(scene.assigns.state, {:viewport_resize, new_frame})
       new_graph = Renderizer.render(Scenic.Graph.build(), scene, new_state)
@@ -773,6 +768,11 @@ defmodule Mix.Tasks.Widgex.New do
         |> push_graph(new_graph)
 
       {:noreply, scene}
+    end
+
+    @impl Scenic.Scene
+    def handle_input(input, context, scene) do
+      UserInputHandler.handle_input(input, context, scene)
     end
 
     # Handle core state changes - re-fetch and re-render
